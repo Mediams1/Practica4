@@ -1,0 +1,6 @@
+{
+  "name": "Spotify LATAM Replica",
+  "description": "Una réplica de Spotify enfocada en géneros latinos con integración de Apple Music para muestras de canciones y recomendaciones inteligentes potenciadas por Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

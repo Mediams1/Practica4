@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == "bernardobdms20@gmail.com"
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity Validations
+    function isValidSong(data) {
+      return data.keys().hasAll(['title', 'artist', 'genre', 'previewUrl']) &&
+             data.title is string && data.title.size() <= 200 &&
+             data.artist is string && data.artist.size() <= 200 &&
+             data.genre is string && data.genre.size() <= 50 &&
+             data.previewUrl is string && data.previewUrl.size() <= 1000;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email']) &&
+             data.email is string && data.email.size() <= 200 &&
+             (!('history' in data) || (data.history is list && data.history.size() <= 100)) &&
+             (!('favoriteGenres' in data) || (data.favoriteGenres is list && data.favoriteGenres.size() <= 20));
+    }
+
+    function isValidPlaylist(data) {
+      return data.keys().hasAll(['userId', 'name', 'songIds']) &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() <= 100 &&
+             data.songIds is list && data.songIds.size() <= 200;
+    }
+
+    // Routes
+    match /songs/{songId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidSong(incoming());
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Users can't list each other
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) &&
+                    incoming().email == existing().email; // Email is immutable
+    }
+
+    match /users/{userId}/playlists/{playlistId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidPlaylist(incoming()) && isValidId(playlistId);
+      allow update: if isOwner(userId) && isValidPlaylist(incoming()) &&
+                    incoming().userId == existing().userId; // Transfer denied
+      allow delete: if isOwner(userId);
+    }
+    
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Only manageable via internal console
+    }
+  }
+}

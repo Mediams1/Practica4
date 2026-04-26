@@ -1,0 +1,65 @@
+{
+  "entities": {
+    "Song": {
+      "title": "Song",
+      "description": "Information about a music track",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "artist": { "type": "string" },
+        "genre": { "type": "string" },
+        "previewUrl": { "type": "string", "format": "uri" },
+        "coverUrl": { "type": "string", "format": "uri" },
+        "duration": { "type": "number", "description": "Duration in seconds" },
+        "releaseDate": { "type": "string" }
+      },
+      "required": ["title", "artist", "genre", "previewUrl"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile and history",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "history": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of track IDs listened to"
+        },
+        "favoriteGenres": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["email"]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "A collection of songs created by a user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "songIds": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["userId", "name", "songIds"]
+    }
+  },
+  "firestore": {
+    "/songs/{songId}": {
+      "schema": "Song",
+      "description": "Public catalog of songs"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Private user data"
+    },
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": "Playlist",
+      "description": "User's individual playlists"
+    }
+  }
+}
